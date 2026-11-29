@@ -109,15 +109,20 @@ Pour vérifier quels ports le NAS occupe déjà : `netstat -tulnp | grep -v AdGu
 ## Relancer le service
 
 - **Depuis ADM** : *App Central* → sélectionner l'application → **désactiver**, puis **réactiver**.
-- **En SSH** :
+- **En SSH** (en **root** — `sudo` si votre session est admin, sinon le script ne peut ni
+  détecter ni arrêter le process, qui appartient à root) :
   ```sh
-  /usr/local/AppCentral/adguardhome-native/CONTROL/start-stop.sh start
-  /usr/local/AppCentral/adguardhome-native/CONTROL/start-stop.sh stop
-  /usr/local/AppCentral/adguardhome-native/CONTROL/start-stop.sh status   # code 0 = tournant, 3 = arrêté
+  sudo /usr/local/AppCentral/adguardhome-native/CONTROL/start-stop.sh start
+  sudo /usr/local/AppCentral/adguardhome-native/CONTROL/start-stop.sh stop
+  sudo /usr/local/AppCentral/adguardhome-native/CONTROL/start-stop.sh status   # code 0 = tournant, 3 = arrêté
   ```
-  Le script gère un fichier PID, détecte un processus déjà lancé (sans jamais toucher une autre
-  instance d'AdGuard Home, ex: celle du conteneur Docker), et s'arrête proprement : `SIGTERM`,
-  puis `SIGKILL` en repli, sans laisser de processus orphelin. Il est idempotent.
+  Le script gère un fichier PID, détecte un processus déjà lancé (via `/proc/<pid>/cmdline`,
+  sans jamais toucher une autre instance d'AdGuard Home, ex: celle du conteneur Docker), et
+  s'arrête proprement : `SIGTERM`, puis `SIGKILL` en repli, sans laisser de processus orphelin.
+  Il est idempotent.
+  Pour savoir qui a lancé le process (busybox `ps` n'a pas de PPID) :
+  `grep PPid /proc/$(cat /usr/local/AppData/adguardhome-native/adguardhome.pid)/status`
+  → `PPid: 1` signifie qu'il a été lancé au boot par ADM (App Central) puis reparenté à init.
 
 ## Mise à jour
 

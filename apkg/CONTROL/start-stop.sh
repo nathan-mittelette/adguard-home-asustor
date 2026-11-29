@@ -12,19 +12,29 @@ CONF_FILE="$DATA_DIR/AdGuardHome.yaml"
 PID_FILE="$DATA_DIR/adguardhome.pid"
 LOG_FILE="$DATA_DIR/adguardhome.log"
 
+# Vrai si le pid est bien NOTRE binaire. On utilise /proc/<pid>/cmdline (lisible par
+# tous les utilisateurs, contrairement à /proc/<pid>/exe qui exige root/propriétaire),
+# pour que la détection fonctionne aussi quand le script est lancé en non-root.
+proc_is_ours() {
+    case "$(tr '\0' ' ' < "/proc/$1/cmdline" 2>/dev/null)" in
+        "$BIN"*) return 0 ;;
+    esac
+    [ "$(readlink "/proc/$1/exe" 2>/dev/null)" = "$BIN" ] && return 0
+    return 1
+}
+
 # PID du processus AdGuardHome appartenant à CE package uniquement
-# (vérifié via /proc/<pid>/exe, pour ne jamais toucher une autre instance,
-#  par exemple celle du package Docker officiel).
+# (pour ne jamais toucher une autre instance, ex: celle du package Docker officiel).
 own_pid() {
     if [ -f "$PID_FILE" ]; then
         p=$(cat "$PID_FILE" 2>/dev/null)
-        if [ -n "$p" ] && [ "$(readlink "/proc/$p/exe" 2>/dev/null)" = "$BIN" ]; then
+        if [ -n "$p" ] && proc_is_ours "$p"; then
             echo "$p"
             return 0
         fi
     fi
     for p in $(pidof AdGuardHome 2>/dev/null); do
-        if [ "$(readlink "/proc/$p/exe" 2>/dev/null)" = "$BIN" ]; then
+        if proc_is_ours "$p"; then
             echo "$p"
             return 0
         fi
@@ -36,10 +46,12 @@ is_running() {
     own_pid >/dev/null 2>&1
 }
 
-# Vrai si le pid existe ET est encore notre binaire (un zombie n'a plus de /proc/<pid>/exe)
+# Vrai si le pid existe et n'est pas un zombie (indépendant des permissions : /proc/<pid>
+# existe tant que le process existe, même s'il appartient à un autre utilisateur)
 proc_alive() {
-    kill -0 "$1" 2>/dev/null || return 1
-    [ "$(readlink "/proc/$1/exe" 2>/dev/null)" = "$BIN" ]
+    [ -d "/proc/$1" ] || return 1
+    [ "$(awk '/^State:/{print $2}' "/proc/$1/status" 2>/dev/null)" = "Z" ] && return 1
+    return 0
 }
 
 start_app() {
@@ -83,6 +95,10 @@ stop_app() {
         rm -f "$PID_FILE"
         return 0
     fi
+    if [ -d "/proc/$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+        echo "Le processus $pid appartient à un autre utilisateur (root) : relancez en root, ex: sudo $0 stop" >&2
+        return 1
+    fi
     kill -TERM "$pid" 2>/dev/null
     i=0
     while [ "$i" -lt 10 ] && proc_alive "$pid"; do
@@ -96,7 +112,7 @@ stop_app() {
     fi
     # Balayage final : aucun processus orphelin de ce package ne doit rester
     for p in $(pidof AdGuardHome 2>/dev/null); do
-        if [ "$(readlink "/proc/$p/exe" 2>/dev/null)" = "$BIN" ]; then
+        if proc_is_ours "$p"; then
             kill -KILL "$p" 2>/dev/null
         fi
     done
