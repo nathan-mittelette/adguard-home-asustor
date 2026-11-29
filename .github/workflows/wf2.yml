@@ -1,0 +1,125 @@
+name: Release — AdGuard Home (natif)
+
+# Déclenchement manuel uniquement. Entrée "version" = version upstream AdGuard Home
+# (ex: 0.107.79). Produit un .apk APKG 2.0, crée le tag v<version>.r1 et une GitHub
+# Release avec le .apk attaché. Aucun secret requis (GITHUB_TOKEN standard).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version upstream AdGuard Home à packager (ex: 0.107.79)"
+        required: true
+        type: string
+
+env:
+  UPSTREAM_REPO: AdguardTeam/AdGuardHome
+  ASSET: AdGuardHome_linux_amd64.tar.gz
+  APP_ID: adguardhome-native
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  build:
+    name: "Build .apk v${{ inputs.version }}.r1"
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validation du format de version (semver strict X.Y.Z)
+        id: ver
+        run: |
+          V="${{ inputs.version }}"
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Format invalide : '$V' (attendu X.Y.Z, ex: 0.107.79)"
+            exit 1
+          fi
+          echo "upstream=$V" >> "$GITHUB_OUTPUT"
+          echo "pkg=${V}.r1" >> "$GITHUB_OUTPUT"
+
+      - name: Vérifier que le tag upstream v${{ inputs.version }} existe
+        run: |
+          gh api "repos/${UPSTREAM_REPO}/releases/tags/v${{ steps.ver.outputs.upstream }}" --jq '.tag_name' \
+            || { echo "::error::Le tag v${{ steps.ver.outputs.upstream }} n'existe pas chez ${UPSTREAM_REPO}"; exit 1; }
+
+      - name: Télécharger l'archive officielle et checksums.txt
+        run: |
+          mkdir -p .build
+          gh release download "v${{ steps.ver.outputs.upstream }}" --repo "$UPSTREAM_REPO" \
+            --pattern "$ASSET" --pattern checksums.txt --dir .build
+
+      - name: Vérifier l'intégrité (sha256 contre checksums.txt upstream)
+        run: |
+          cd .build
+          grep "  ./${ASSET}$" checksums.txt > expected.sha256
+          sha256sum -c expected.sha256
+
+      - name: Extraire le binaire et vérifier qu'il est exécutable
+        run: |
+          cd .build
+          tar -xzf "$ASSET"
+          BIN=AdGuardHome/AdGuardHome
+          chmod 0755 "$BIN"
+          "$BIN" --version | head -n 1
+          "$BIN" --version | grep -q "v${{ steps.ver.outputs.upstream }}"
+          mkdir -p ../apkg/bin
+          cp "$BIN" ../apkg/bin/AdGuardHome
+
+      - name: Injecter la version dans config.json et changelog.txt
+        run: python3 scripts/inject_version.py "${{ steps.ver.outputs.upstream }}" "${{ steps.ver.outputs.pkg }}" apkg
+
+      - name: Packager l'APKG 2.0
+        id: pkg
+        uses: asustor-contrib/ga-package-asustor-app@v2
+        with:
+          apkg-dir: apkg
+          out-dir: dist
+
+      - name: Valider le .apk (structure, permissions, binaire)
+        run: |
+          APK="dist/${APP_ID}_${{ steps.ver.outputs.pkg }}_x86-64.apk"
+          ls -la dist/
+          test -f "$APK"
+          python3 scripts/verify_apk.py "$APK" "${{ steps.ver.outputs.pkg }}"
+
+      - name: Upload de l'artefact .apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: "adguardhome-native-${{ steps.ver.outputs.pkg }}"
+          path: dist/*.apk
+          retention-days: 30
+
+      - name: Rédiger les notes de release (changelog upstream)
+        run: |
+          {
+            echo "## AdGuard Home v${{ steps.ver.outputs.upstream }} — package natif \`${APP_ID}\` ${{ steps.ver.outputs.pkg }} (x86-64, ADM 5.0+)"
+            echo
+            echo "- Binaire officiel upstream \`${ASSET}\`, sha256 vérifié contre \`checksums.txt\`"
+            echo "- Identifiant App Central : \`${APP_ID}\` (cohabite avec le package Docker officiel si les ports sont ajustés)"
+            echo "- Programme installé : \`/usr/local/AppCentral/${APP_ID}/bin/AdGuardHome\`"
+            echo "- Données persistantes : \`/usr/local/AppData/${APP_ID}/\` (dont \`AdGuardHome.yaml\`)"
+            echo "- Interface web : port 3000 · DNS : port 53"
+            echo
+            echo "### Changelog upstream"
+            gh api "repos/${UPSTREAM_REPO}/releases/tags/v${{ steps.ver.outputs.upstream }}" --jq '.body'
+          } > .build/release-notes.md
+
+      - name: Créer le tag v<version>.r1 et la GitHub Release avec le .apk
+        run: |
+          set -e
+          TAG="v${{ steps.ver.outputs.pkg }}"
+          APK="dist/${APP_ID}_${{ steps.ver.outputs.pkg }}_x86-64.apk"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --tags origin "$TAG" | grep -q "$TAG"; then
+            echo "Le tag $TAG existe déjà, on ne le recrée pas."
+          else
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" \
+              --title "AdGuard Home v${{ steps.ver.outputs.upstream }} (package ${{ steps.ver.outputs.pkg }})" \
+              --notes-file .build/release-notes.md
+          fi
