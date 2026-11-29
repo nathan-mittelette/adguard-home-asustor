@@ -1,5 +1,9 @@
 # AdGuard Home (natif) pour NAS ASUSTOR — package APKG 2.0
 
+[![Licence GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-green.svg)](LICENSE)
+[![Release](https://github.com/nathan-mittelette/adguard-home-native/actions/workflows/release.yml/badge.svg)](https://github.com/nathan-mittelette/adguard-home-native/actions/workflows/release.yml)
+[![Dernière release](https://img.shields.io/github/v/release/nathan-mittelette/adguard-home-native)](../../releases)
+
 Package **natif** (sans Docker) d'[AdGuard Home](https://github.com/AdguardTeam/AdGuardHome),
 bloqueur de publicités et de traqueurs DNS pour tout le réseau, pour les NAS ASUSTOR **x86-64**
 sous **ADM 5.0+**.
@@ -164,3 +168,18 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
 - Le service tourne en root (nécessaire pour le port 53), comme tout package App Central :
   l'interface web (`port 3000`) est réservée au groupe **administrators** par défaut
   (`privilege.accessible` dans `config.json`, modifiable dans *Contrôle d'accès → Privilèges d'application*).
+
+## Communauté et contribution
+
+- [Contribuer (CONTRIBUTING.md)](CONTRIBUTING.md) : bugs, PR, builds locaux, processus de release
+- [Code de conduite (CODE_OF_CONDUCT.md)](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1
+- [Signaler une vulnérabilité (SECURITY.md)](SECURITY.md)
+- [Licence GPL-3.0](LICENSE)
+- [CODEOWNERS](.github/CODEOWNERS) : toute modification du packaging et des workflows de release
+  requiert la revue du propriétaire
+- Templates d'issues et de PR dans [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE) et
+  [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md)
+
+> Pour rendre le dépôt public : *Settings → General → Danger Zone → Change visibility*,
+> puis passer la branche par défaut sur `main` (*Settings → Branches*) et activer la
+> protection de `main` (revue requise, CODEOWNERS actif) + les *Discussions*.

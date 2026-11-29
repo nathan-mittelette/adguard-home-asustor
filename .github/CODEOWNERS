@@ -1,0 +1,10 @@
+# Review obligatoire du propriétaire sur toute modification.
+* @nathan-mittelette
+
+# Le packaging APKG et les scripts de cycle de vie sont sensibles (exécutés par ADM en root).
+/apkg/ @nathan-mittelette
+
+# La pipeline de release publie des artefacts signés de confiance (tag + release + .apk).
+/.github/workflows/ @nathan-mittelette
+/build.sh @nathan-mittelette
+/scripts/ @nathan-mittelette
