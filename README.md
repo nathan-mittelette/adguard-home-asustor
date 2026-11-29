@@ -43,10 +43,9 @@ build.sh                 # build local complet (voir ci-dessous)
 ## Prérequis NAS
 
 - NAS ASUSTOR **x86-64** (AS52/53/54/63/64/65/66/67/68, AS71/72, FS67/68, AS11TL, AS33v2, AS12…) sous **ADM 5.0 ou ultérieur**.
-- **Ports enregistrés auprès d'ADM : 3000 (web) et 5300 (DNS).** Le port **53 est réservé par ADM**
-  (une app ne peut pas l'enregistrer — l'installation est refusée), donc le package utilise
-  **5300** pour le DNS et migre automatiquement `dns.port` de 53 vers 5300 au démarrage.
-  Voir [Changer le port DNS](#changer-le-port-dns).
+- **Ports enregistrés auprès d'ADM : 3000 (web) et 5300 (DNS alternatif).** Le port **53 ne peut
+  pas être enregistré** par une app (l'installation est refusée), mais AdGuard Home **peut
+  l'écouter au runtime** (le service tourne en root) — voir [Quel port DNS ?](#quel-port-dns-).
 - Le **port 3000** est utilisé par l'interface web (et par l'assistant d'installation au premier démarrage).
 
 ## Installation
@@ -77,22 +76,34 @@ build.sh                 # build local complet (voir ci-dessous)
 - **En SSH** : éditer `/usr/local/AppData/adguardhome-native/AdGuardHome.yaml`, puis relancer
   le service (ci-dessous).
 
-### Port DNS : 5300 par défaut
+### Quel port DNS ?
 
-Le DNS écoute sur le **port 5300**. Deux ports usuels sont inutilisables ici : le **53** est
-réservé par ADM (une app ne peut pas l'enregistrer — l'installation du package est refusée),
-et le **5353** est occupé par le service mDNS/Bonjour (Avahi) d'ADM lui-même. Au démarrage,
-`start-stop.sh` migre automatiquement `dns.port: 53` → `5300` dans
-`/usr/local/AppData/adguardhome-native/AdGuardHome.yaml` si nécessaire.
+**Le champ « DNS » du DHCP d'une box ne prend qu'une IP** (option DHCP 6) : les clients
+interrogent toujours le **port 53**. Il n'y a pas de champ « port ».
 
-Pour vérifier quels ports le NAS occupe réellement (en SSH) :
-`netstat -tulnp | grep -v AdGuardHome` — choisissez un port libre si vous préférez un autre
-que 5300.
+Deux fonctionnements possibles avec ce package :
 
-Pour utiliser un autre port : modifiez `dns.port` dans le YAML, ou via l'interface web
-*Paramètres → Paramètres DNS → Port*, puis relancez le service, **et** mettez à jour
-`register.port` dans le `config.json` du package pour que le pare-feu ADM l'ouvre. Pointez
-ensuite vos clients (ou la box/routeur en « DNS personnalisé ») vers `IP_DU_NAS:5300`.
+1. **Recommandé (aucune redirection nécessaire)** : laisser AdGuard Home écouter sur le
+   **port 53** (c'est le défaut après l'assistant d'installation). Le service tourne en
+   root, donc le bind fonctionne même si ADM refuse d'*enregistrer* le 53 à l'installation.
+   Mettez alors simplement **l'IP du NAS comme DNS du DHCP** de ta box. Vérifiez depuis un
+   client LAN : `dig @IP_DU_NAS example.com`. Si le pare-feu *ADM Defender* bloque le 53
+   (port non enregistré), autorisez-le dans ADM Defender, ou passez à l'option 2.
+2. **Alternative enregistrée : port 5300.** Le package enregistre **5300** auprès d'ADM
+   (le pare-feu l'ouvre). Le **5353 est à éviter** : c'est le mDNS/Avahi d'ADM lui-même.
+   Mettez `dns.port: 5300` (UI → *Paramètres → Paramètres DNS → Port*, ou le YAML), puis
+   redirigez le 53 vers 5300 : redirection de port sur la box (53 → `IP_DU_NAS:5300`) ou,
+   côté NAS en LAN, `iptables -t nat -A PREROUTING -p udp --dport 53 -j REDIRECT --to-ports 5300`
+   (+ la même règle en `-p tcp`).
+
+Pour savoir sur quel port AGH écoute réellement (en SSH sur le NAS) :
+```sh
+grep -n "port" /usr/local/AppData/adguardhome-native/AdGuardHome.yaml   # ligne sous dns:
+netstat -tulnp | grep AdGuardHome                                        # sockets ouverts
+grep "listener loop" /usr/local/AppData/adguardhome-native/adguardhome.log
+```
+
+Pour vérifier quels ports le NAS occupe déjà : `netstat -tulnp | grep -v AdGuardHome`.
 
 ## Relancer le service
 
@@ -157,8 +168,9 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
 ## Limitations
 
 - Pas de mise à jour automatique côté utilisateur (installation manuelle du nouveau `.apk`).
-- Le DNS écoute sur le **port 5300** (53 réservé par ADM) : vos clients/box doivent pointer
-  vers `IP_DU_NAS:5300`. Voir [Port DNS](#port-dns--5300-par-défaut).
+- Le DNS écoute par défaut sur le **port 53** (bind OK en root, mais non enregistré auprès
+  d'ADM) ; le **5300** est l'alternative enregistrée (nécessite une redirection 53→5300).
+  Voir [Quel port DNS ?](#quel-port-dns-).
 - L'icône du bureau ADM pointe vers le **port 3000** (défini dans `config.json`) : si vous
   changez le port de l'interface web dans AdGuard Home, l'icône ADM ne suivra pas — accédez
   alors directement à `http://<IP_DU_NAS>:<port>`.

@@ -56,5 +56,5 @@ body:
       label: Vérifications préalables
       options:
         - label: J'ai cherché dans les issues existantes (pas de doublon)
-        - label: Le port DNS 5300 est bien enregistré/ouvert (pare-feu ADM Defender), ou le port DNS a été changé dans AdGuardHome.yaml
+        - label: Le port DNS choisi est bien ouvert (53 au runtime, ou 5300 enregistré + pare-feu ADM Defender), vérifié avec dig @IP_DU_NAS depuis un client LAN
         - label: Je teste avec la dernière release disponible

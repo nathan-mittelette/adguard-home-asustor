@@ -1,8 +1,9 @@
 AdGuard Home (native) — bloqueur de publicités et de traqueurs DNS pour tout votre réseau, packagé nativement pour ASUSTOR ADM (APKG 2.0, x86-64, sans Docker).
 
 Interface web : http://<IP_DU_NAS>:3000 (assistant d'installation au premier démarrage)
-Serveur DNS : port 5300 (le 53 est réservé par ADM, le 5353 est pris par mDNS/Avahi d'ADM ;
-la configuration est migrée automatiquement de 53 vers 5300 au démarrage)
+Serveur DNS : port 53 par défaut (le service tourne en root, le bind fonctionne). Le port
+5300 est également enregistré auprès d'ADM comme alternative (le 53 ne peut pas être
+enregistré à l'installation ; le 5353 est occupé par mDNS/Avahi d'ADM).
 
 Configuration et données persistantes : /usr/local/AppData/adguardhome-native/
 (le fichier de configuration est /usr/local/AppData/adguardhome-native/AdGuardHome.yaml)
@@ -14,8 +15,9 @@ Ce package porte l'identifiant App Central « adguardhome-native » : il peut co
 AdGuard Home (native) — network-wide DNS ad and tracker blocker, natively packaged for ASUSTOR ADM (APKG 2.0, x86-64, no Docker).
 
 Web interface: http://<NAS_IP>:3000 (setup wizard on first start)
-DNS server: port 5300 (port 53 is reserved by ADM, 5353 is used by ADM's mDNS/Avahi;
-the configuration is automatically migrated from 53 to 5300 at startup)
+DNS server: port 53 by default (the service runs as root, binding works). Port 5300 is
+also registered with ADM as an alternative (53 cannot be registered at install time;
+5353 is used by ADM's mDNS/Avahi).
 
 Persistent configuration and data: /usr/local/AppData/adguardhome-native/
 (configuration file: /usr/local/AppData/adguardhome-native/AdGuardHome.yaml)
