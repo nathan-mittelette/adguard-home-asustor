@@ -4,8 +4,8 @@ contact_links:
     url: https://github.com/AdguardTeam/AdGuardHome/issues
     about: Les problèmes du logiciel (DNS, filtres, UI) se signalent chez AdGuardTeam.
   - name: 📦 Télécharger la dernière version du package (.apk)
-    url: https://github.com/nathan-mittelette/adguard-home-native/releases
+    url: https://github.com/nathan-mittelette/adguard-home-asustor/releases
     about: Les releases contiennent le .apk prêt à installer manuellement dans App Central.
   - name: ❓ Questions d'utilisation
-    url: https://github.com/nathan-mittelette/adguard-home-native/discussions
+    url: https://github.com/nathan-mittelette/adguard-home-asustor/discussions
     about: Activez les Discussions dans les réglages du dépôt pour les questions/entraide.

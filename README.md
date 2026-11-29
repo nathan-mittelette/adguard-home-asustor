@@ -1,8 +1,8 @@
 # AdGuard Home (natif) pour NAS ASUSTOR — package APKG 2.0
 
 [![Licence GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-green.svg)](LICENSE)
-[![Release](https://github.com/nathan-mittelette/adguard-home-native/actions/workflows/release.yml/badge.svg)](https://github.com/nathan-mittelette/adguard-home-native/actions/workflows/release.yml)
-[![Dernière release](https://img.shields.io/github/v/release/nathan-mittelette/adguard-home-native)](../../releases)
+[![Release](https://github.com/nathan-mittelette/adguard-home-asustor/actions/workflows/release.yml/badge.svg)](https://github.com/nathan-mittelette/adguard-home-asustor/actions/workflows/release.yml)
+[![Dernière release](https://img.shields.io/github/v/release/nathan-mittelette/adguard-home-asustor)](../../releases)
 
 Package **natif** (sans Docker) d'[AdGuard Home](https://github.com/AdguardTeam/AdGuardHome),
 bloqueur de publicités et de traqueurs DNS pour tout le réseau, pour les NAS ASUSTOR **x86-64**
