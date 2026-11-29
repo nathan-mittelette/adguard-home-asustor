@@ -1,8 +1,11 @@
 name: "Release - AdGuard Home (natif)"
 
-# Declenchement manuel uniquement. Entree "version" = version upstream AdGuard Home
-# (ex: 0.107.79). Produit un .apk APKG 2.0, cree le tag v<version>.r1 et une GitHub
-# Release avec le .apk attache. Aucun secret requis (GITHUB_TOKEN standard).
+# Declenchement manuel (workflow_dispatch), ou automatique par check-upstream.yml
+# quand une release stable upstream n'est pas encore packagee.
+# Entree "version" = version upstream AdGuard Home (ex: 1.0.0). Produit un .apk
+# APKG 2.0, cree le tag v<version>.r1 et une GitHub Release avec le .apk attache.
+# La release n'est publiee que si toutes les verifications passent (semver, tag,
+# sha256, binaire, .apk). Aucun secret requis (GITHUB_TOKEN standard).
 on:
   workflow_dispatch:
     inputs:

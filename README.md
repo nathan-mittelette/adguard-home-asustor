@@ -139,8 +139,13 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
   **GitHub Release** avec le `.apk` attaché et les notes reprenant le changelog upstream.
 - **Aucun secret requis** (utilise uniquement le `GITHUB_TOKEN` standard).
 - Un second workflow, **« Check upstream — nouvelle release AdGuard Home »**, tourne chaque
-  semaine (cron) : s'il détecte une release upstream sans package correspondant, il **ouvre une
-  issue** — il ne publie jamais automatiquement.
+  semaine (cron) : s'il détecte une release **stable** upstream (semver strict, pré-releases
+  ignorées) sans package correspondant (pas de tag `v<version>.r*`), il **déclenche
+  automatiquement** le workflow de release ci-dessus (`workflow_dispatch`) → la release est
+  packagée et publiée sans intervention. La publication reste sûre : le workflow de release ne
+  crée le tag/la release que si toutes les vérifications passent (sha256, binaire, `.apk`).
+  Si le dispatch automatique est refusé (permissions), une **issue** est ouverte en repli.
+  Prérequis : *Settings → Actions → General → Workflow permissions* = « Read and write ».
 
 ## Limitations
 

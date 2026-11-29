@@ -50,8 +50,10 @@ Règles de style : scripts shell en POSIX `sh` (BusyBox ADM), Python 3 standard 
 2. La pipeline valide le semver, télécharge l'archive officielle + `checksums.txt`,
    vérifie le sha256, injecte les versions, package via `asustor-contrib/ga-package-asustor-app@v2`,
    valide le `.apk`, crée le tag `v<version>.r1` et la GitHub Release.
-3. Le workflow **« Check upstream »** tourne chaque semaine et ouvre une issue si une
-   release upstream n'a pas de package correspondant — il ne publie jamais automatiquement.
+3. Le workflow **« Check upstream »** tourne chaque semaine : s'il détecte une release stable
+   upstream sans package correspondant, il déclenche **automatiquement** le workflow de release
+   (issue en repli si le dispatch est refusé). Les releases ne sont publiées que si toutes les
+   vérifications d'intégrité passent.
 
 ## Structure du dépôt
 
