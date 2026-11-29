@@ -16,13 +16,10 @@ sous **ADM 5.0+**.
   officielles d'AdGuardTeam à chaque build, et son **sha256 est vérifié** contre le fichier
   `checksums.txt` publié upstream.
 
-## Pourquoi un dépôt dédié (et pas un monorepo)
+## Pourquoi un dépôt dédié
 
-Ce dépôt ne gère **qu'AdGuard Home**. Chaque application native a son propre dépôt
-(`adguard-home-native`, plus tard `headscale-native`, …) avec sa pipeline indépendante :
-les versions upstream, les entrées `workflow_dispatch` et les tags produits sont différents
-par application, il n'y a donc rien à mutualiser. La structure `apkg/` + `scripts/` +
-`build.sh` + workflows de ce dépôt sert de gabarit réutilisable pour les autres packages.
+Ce dépôt ne gère **qu'AdGuard Home** : une application native = un dépôt, avec sa propre
+pipeline, ses versions upstream et ses tags de release. Rien à mutualiser ici.
 
 ## Contenu du dépôt
 
@@ -44,15 +41,17 @@ scripts/
   make_icon.py           # régénère apkg/CONTROL/icon.png
 build.sh                 # build local complet (voir ci-dessous)
 .github/workflows/
-  release.yml            # workflow_dispatch(version) -> .apk + tag v<version>.r1 + Release
-  check-upstream.yml     # cron hebdomadaire -> issue si une release upstream n'est pas packagée
+  release.yml            # workflow_dispatch(version, revision) -> .apk + tag v<version>.r<revision> + Release
+  check-upstream.yml     # cron hebdomadaire -> déclenche release.yml si une release stable upstream n'est pas packagée
 ```
 
 ## Prérequis NAS
 
 - NAS ASUSTOR **x86-64** (AS52/53/54/63/64/65/66/67/68, AS71/72, FS67/68, AS11TL, AS33v2, AS12…) sous **ADM 5.0 ou ultérieur**.
-- Le **port 53** doit être libre sur le NAS pour que le serveur DNS d'AdGuard Home fonctionne
-  (ADM n'utilise pas le port 53 par défaut). Voir [Changer le port DNS](#changer-le-port-dns).
+- **Ports enregistrés auprès d'ADM : 3000 (web) et 5353 (DNS).** Le port **53 est réservé par ADM**
+  (une app ne peut pas l'enregistrer — l'installation est refusée), donc le package utilise
+  **5353** pour le DNS et migre automatiquement `dns.port` de 53 vers 5353 au démarrage.
+  Voir [Changer le port DNS](#changer-le-port-dns).
 - Le **port 3000** est utilisé par l'interface web (et par l'assistant d'installation au premier démarrage).
 
 ## Installation
@@ -83,13 +82,17 @@ build.sh                 # build local complet (voir ci-dessous)
 - **En SSH** : éditer `/usr/local/AppData/adguardhome-native/AdGuardHome.yaml`, puis relancer
   le service (ci-dessous).
 
-### Changer le port DNS
+### Port DNS : 5353 par défaut
 
-Par défaut le DNS écoute sur le **port 53**. Si ce port est déjà pris sur le NAS (autre
-résolveur, ou cohabitation avec le package Docker), modifiez `dns.port` dans
-`/usr/local/AppData/adguardhome-native/AdGuardHome.yaml` (ex: `5353`), ou via l'interface web
-*Paramètres → Paramètres DNS → Port*, puis relancez le service et pointez vos clients/box
-vers ce nouveau port.
+Le DNS écoute sur le **port 5353** : le port 53 est réservé par ADM et ne peut pas être
+enregistré pour une app (l'installation du package est refusée sinon). Au démarrage,
+`start-stop.sh` migre automatiquement `dns.port: 53` → `5353` dans
+`/usr/local/AppData/adguardhome-native/AdGuardHome.yaml` si nécessaire.
+
+Pour utiliser un autre port : modifiez `dns.port` dans le YAML, ou via l'interface web
+*Paramètres → Paramètres DNS → Port*, puis relancez le service, **et** mettez à jour
+`register.port` dans le `config.json` du package pour que le pare-feu ADM l'ouvre. Pointez
+ensuite vos clients (ou la box/routeur en « DNS personnalisé ») vers `IP_DU_NAS:5353`.
 
 ## Relancer le service
 
@@ -130,13 +133,17 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
 
 ## Build via GitHub Actions (CI)
 
-- Ouvrir l'onglet **Actions → « Release — AdGuard Home (natif) » → Run workflow**, saisir la
-  version upstream (ex: `0.107.79`).
+- Ouvrir l'onglet **Actions → « Release - AdGuard Home (natif) » → Run workflow**, saisir la
+  version upstream (ex: `1.0.0`) et éventuellement la révision du package (défaut `1` →
+  `v1.0.0.r1` ; mettre `2` pour publier un correctif de packaging en `v1.0.0.r2` sans toucher
+  à la release `.r1` existante). Réexécuter avec une paire version+révision déjà publiée est
+  sans danger : le tag existant est réutilisé et seul l'asset `.apk` est remplacé (`--clobber`).
 - La pipeline : valide le semver → vérifie que le tag existe → télécharge l'archive officielle
   → vérifie le sha256 → extrait et teste le binaire → injecte la version → package via
   [asustor-contrib/ga-package-asustor-app@v2](https://github.com/asustor-contrib/ga-package-asustor-app)
-  → valide le `.apk` (structure, permissions, binaire) → crée le **tag `v<version>.r1`** et une
-  **GitHub Release** avec le `.apk` attaché et les notes reprenant le changelog upstream.
+  → valide le `.apk` (structure, permissions, binaire, ports enregistrés 3000/5353) → crée le
+  **tag `v<version>.r<révision>`** et une **GitHub Release** avec le `.apk` attaché et les notes
+  reprenant le changelog upstream.
 - **Aucun secret requis** (utilise uniquement le `GITHUB_TOKEN` standard).
 - Un second workflow, **« Check upstream — nouvelle release AdGuard Home »**, tourne chaque
   semaine (cron) : s'il détecte une release **stable** upstream (semver strict, pré-releases
@@ -150,12 +157,13 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
 ## Limitations
 
 - Pas de mise à jour automatique côté utilisateur (installation manuelle du nouveau `.apk`).
-- Le **port 53** doit être libre pour le DNS (voir [Changer le port DNS](#changer-le-port-dns)).
+- Le DNS écoute sur le **port 5353** (53 réservé par ADM) : vos clients/box doivent pointer
+  vers `IP_DU_NAS:5353`. Voir [Port DNS](#port-dns--5353-par-défaut).
 - L'icône du bureau ADM pointe vers le **port 3000** (défini dans `config.json`) : si vous
   changez le port de l'interface web dans AdGuard Home, l'icône ADM ne suivra pas — accédez
   alors directement à `http://<IP_DU_NAS>:<port>`.
 - La cohabitation avec le **package Docker officiel** d'AdGuard Home est possible, uniquement
-  si les ports (3000/53, voire 80/443/853 selon votre configuration) sont ajustés de part et d'autre.
+  si les ports (3000/5353, voire 80/443/853 selon votre configuration) sont ajustés de part et d'autre.
 - `AdGuard Home` est lancé avec `--no-check-update` : les mises à jour passent exclusivement
   par ce package APKG (pas de `AdGuardHome -s install`, pas de systemd ; le cycle de vie passe
   uniquement par `CONTROL/start-stop.sh` appelé par ADM).
@@ -170,9 +178,11 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
   Un résumé de la licence est embarqué dans le package (`CONTROL/license/en-US.txt`).
 - Ce dépôt ne fait que redistribuer le binaire officiel upstream ; il n'est pas affilié à
   AdGuardTeam ni à ASUSTOR.
-- Le service tourne en root (nécessaire pour le port 53), comme tout package App Central :
-  l'interface web (`port 3000`) est réservée au groupe **administrators** par défaut
-  (`privilege.accessible` dans `config.json`, modifiable dans *Contrôle d'accès → Privilèges d'application*).
+- Le service tourne en **root**, comme tout package App Central (écriture dans
+  `/usr/local/AppData/adguardhome-native/`, binding des ports réservés). L'interface web
+  (`port 3000`) est réservée au groupe **administrators** par défaut
+  (`privilege.accessible` dans `config.json`, modifiable dans *Contrôle d'accès → Privilèges d'application*),
+  et AdGuard Home exige lui-même un compte administrateur après la configuration initiale.
 
 ## Communauté et contribution
 
@@ -184,7 +194,3 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
   requiert la revue du propriétaire
 - Templates d'issues et de PR dans [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE) et
   [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md)
-
-> Pour rendre le dépôt public : *Settings → General → Danger Zone → Change visibility*,
-> puis passer la branche par défaut sur `main` (*Settings → Branches*) et activer la
-> protection de `main` (revue requise, CODEOWNERS actif) + les *Discussions*.

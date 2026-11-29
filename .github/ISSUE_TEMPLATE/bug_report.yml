@@ -56,5 +56,5 @@ body:
       label: Vérifications préalables
       options:
         - label: J'ai cherché dans les issues existantes (pas de doublon)
-        - label: Le port 53 est bien libre sur mon NAS (ou le port DNS a été changé dans AdGuardHome.yaml)
+        - label: Le port DNS 5353 est bien enregistré/ouvert (pare-feu ADM Defender), ou le port DNS a été changé dans AdGuardHome.yaml
         - label: Je teste avec la dernière release disponible

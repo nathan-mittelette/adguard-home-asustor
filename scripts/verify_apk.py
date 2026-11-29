@@ -61,6 +61,9 @@ def main():
               f'config.json general.version == "{expected_pkg_version}" (trouvé : {g.get("version")})')
         check(g.get("architecture") == ARCH, f'config.json general.architecture == "{ARCH}"')
         check(bool(str(g.get("firmware", "")).strip()), "config.json general.firmware renseigné")
+        ports = cfg.get("register", {}).get("port", [])
+        check(ports == [3000, 5353],
+              f"register.port == [3000, 5353] (le 53 est réservé par ADM) — trouvé : {ports}")
         for script in ("start-stop.sh", "pre-uninstall.sh"):
             if script in members:
                 check(members[script].mode & 0o111 == 0o111 and members[script].mode == 0o755,

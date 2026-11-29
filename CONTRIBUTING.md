@@ -46,7 +46,8 @@ Règles de style : scripts shell en POSIX `sh` (BusyBox ADM), Python 3 standard 
 ## Processus de release (mainteneur)
 
 1. Lancer le workflow **Actions → « Release - AdGuard Home (natif) » → Run workflow**
-   avec la version upstream (ex: `1.0.0`).
+   avec la version upstream (ex: `1.0.0`) et la révision du package (défaut `1` → `v1.0.0.r1` ;
+   `2` → `v1.0.0.r2` pour un correctif de packaging sans écraser la release `.r1`).
 2. La pipeline valide le semver, télécharge l'archive officielle + `checksums.txt`,
    vérifie le sha256, injecte les versions, package via `asustor-contrib/ga-package-asustor-app@v2`,
    valide le `.apk`, crée le tag `v<version>.r1` et la GitHub Release.

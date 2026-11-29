@@ -10,9 +10,14 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version upstream AdGuard Home à packager (ex: 0.107.79)"
+        description: "Version upstream AdGuard Home à packager (ex: 1.0.0)"
         required: true
         type: string
+      revision:
+        description: "Révision du package (défaut 1 -> 1.0.0.r1 ; mettre 2 pour re-publier un correctif en 1.0.0.r2)"
+        required: false
+        type: string
+        default: "1"
 
 permissions:
   contents: write
@@ -39,8 +44,14 @@ jobs:
             echo "::error::Format invalide : '$V' (attendu X.Y.Z, ex: 0.107.79)"
             exit 1
           fi
+          REV="${{ inputs.revision }}"
+          if [ -z "$REV" ]; then REV="1"; fi
+          if ! [[ "$REV" =~ ^[0-9]+$ ]]; then
+            echo "::error::Révision invalide : '$REV' (entier attendu, ex: 1)"
+            exit 1
+          fi
           echo "upstream=$V" >> "$GITHUB_OUTPUT"
-          echo "pkg=${V}.r1" >> "$GITHUB_OUTPUT"
+          echo "pkg=${V}.r${REV}" >> "$GITHUB_OUTPUT"
 
       - name: Vérifier que le tag upstream v${{ inputs.version }} existe
         run: |
@@ -103,7 +114,7 @@ jobs:
             echo "- Identifiant App Central : \`${APP_ID}\` (cohabite avec le package Docker officiel si les ports sont ajustés)"
             echo "- Programme installé : \`/usr/local/AppCentral/${APP_ID}/bin/AdGuardHome\`"
             echo "- Données persistantes : \`/usr/local/AppData/${APP_ID}/\` (dont \`AdGuardHome.yaml\`)"
-            echo "- Interface web : port 3000 · DNS : port 53"
+            echo "- Interface web : port 3000 · DNS : port 5353 (53 réservé par ADM)"
             echo
             echo "### Changelog upstream"
             gh api "repos/${UPSTREAM_REPO}/releases/tags/v${{ steps.ver.outputs.upstream }}" --jq '.body'

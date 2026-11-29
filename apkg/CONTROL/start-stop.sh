@@ -36,6 +36,22 @@ is_running() {
     own_pid >/dev/null 2>&1
 }
 
+# ADM réserve le port 53 à l'enregistrement des ports d'app (l'installation est
+# refusée avec 53). On migre donc dns.port 53 -> 5353 dans la configuration
+# avant le lancement, uniquement si la valeur est exactement 53 sous la clé dns:.
+migrate_dns_port() {
+    [ -f "$CONF_FILE" ] || return 0
+    if grep -q -E '^  port: 53$' "$CONF_FILE"; then
+        awk '
+            /^[a-zA-Z]/ { in_dns = ($1 == "dns:") }
+            in_dns && /^  port: 53$/ { sub(/53$/, "5353") }
+            { print }
+        ' "$CONF_FILE" > "$CONF_FILE.tmp" && mv "$CONF_FILE.tmp" "$CONF_FILE"
+        echo "dns.port migré de 53 vers 5353 dans $CONF_FILE (port 53 réservé par ADM)."
+    fi
+    return 0
+}
+
 # Vrai si le pid existe ET est encore notre binaire (un zombie n'a plus de /proc/<pid>/exe)
 proc_alive() {
     kill -0 "$1" 2>/dev/null || return 1
@@ -52,6 +68,7 @@ start_app() {
         return 1
     fi
     mkdir -p "$DATA_DIR"
+    migrate_dns_port
     rm -f "$PID_FILE"
     # --no-check-update : les mises à jour passent par le package APKG, pas par AdGuard Home
     nohup "$BIN" --no-check-update --work-dir "$DATA_DIR" --config "$CONF_FILE" >>"$LOG_FILE" 2>&1 &
