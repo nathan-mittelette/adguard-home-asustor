@@ -1,0 +1,11 @@
+# Le binaire upstream n'est jamais committé : il est téléchargé par build.sh / la CI
+apkg/bin/
+
+# Répertoires de travail et artefacts de build
+.build/
+dist/
+*.apk
+
+# Python
+__pycache__/
+*.pyc
