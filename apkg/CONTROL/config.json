@@ -26,7 +26,7 @@
   },
   "register": {
     "symbolic-link": {},
-    "port": [3000, 5353],
+    "port": [3000, 5300],
     "boot-priority": {
       "start-order": 90,
       "stop-order": 30

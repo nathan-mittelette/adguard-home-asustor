@@ -37,17 +37,17 @@ is_running() {
 }
 
 # ADM réserve le port 53 à l'enregistrement des ports d'app (l'installation est
-# refusée avec 53). On migre donc dns.port 53 -> 5353 dans la configuration
+# refusée avec 53). On migre donc dns.port 53 -> 5300 dans la configuration
 # avant le lancement, uniquement si la valeur est exactement 53 sous la clé dns:.
 migrate_dns_port() {
     [ -f "$CONF_FILE" ] || return 0
     if grep -q -E '^  port: 53$' "$CONF_FILE"; then
         awk '
             /^[a-zA-Z]/ { in_dns = ($1 == "dns:") }
-            in_dns && /^  port: 53$/ { sub(/53$/, "5353") }
+            in_dns && /^  port: 53$/ { sub(/53$/, "5300") }
             { print }
         ' "$CONF_FILE" > "$CONF_FILE.tmp" && mv "$CONF_FILE.tmp" "$CONF_FILE"
-        echo "dns.port migré de 53 vers 5353 dans $CONF_FILE (port 53 réservé par ADM)."
+        echo "dns.port migré de 53 vers 5300 dans $CONF_FILE (port 53 réservé par ADM)."
     fi
     return 0
 }
