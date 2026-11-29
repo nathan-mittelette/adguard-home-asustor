@@ -43,9 +43,10 @@ build.sh                 # build local complet (voir ci-dessous)
 ## Prérequis NAS
 
 - NAS ASUSTOR **x86-64** (AS52/53/54/63/64/65/66/67/68, AS71/72, FS67/68, AS11TL, AS33v2, AS12…) sous **ADM 5.0 ou ultérieur**.
-- **Ports enregistrés auprès d'ADM : 3000 (web) et 5300 (DNS alternatif).** Le port **53 ne peut
-  pas être enregistré** par une app (l'installation est refusée), mais AdGuard Home **peut
-  l'écouter au runtime** (le service tourne en root) — voir [Quel port DNS ?](#quel-port-dns-).
+- **Seul le port 3000 (web) est enregistré auprès d'ADM** (`register.port` ne sert qu'à la
+  détection de conflits entre apps et à l'ouverture du pare-feu ADM Defender — il ne pilote
+  pas les ports réellement écoutés). Le **53 ne peut pas être enregistré** (réservé par ADM),
+  mais AdGuard Home **l'écoute au runtime** (service en root) — voir [Quel port DNS ?](#quel-port-dns-).
 - Le **port 3000** est utilisé par l'interface web (et par l'assistant d'installation au premier démarrage).
 
 ## Installation
@@ -89,9 +90,9 @@ Deux fonctionnements possibles avec ce package :
    Mettez alors simplement **l'IP du NAS comme DNS du DHCP** de ta box. Vérifiez depuis un
    client LAN : `dig @IP_DU_NAS example.com`. Si le pare-feu *ADM Defender* bloque le 53
    (port non enregistré), autorisez-le dans ADM Defender, ou passez à l'option 2.
-2. **Alternative enregistrée : port 5300.** Le package enregistre **5300** auprès d'ADM
-   (le pare-feu l'ouvre). Le **5353 est à éviter** : c'est le mDNS/Avahi d'ADM lui-même.
-   Mettez `dns.port: 5300` (UI → *Paramètres → Paramètres DNS → Port*, ou le YAML), puis
+2. **Port DNS personnalisé (ex: 5300).** Le **5353 est à éviter** : c'est le mDNS/Avahi
+   d'ADM lui-même. Mettez `dns.port: 5300` (UI → *Paramètres → Paramètres DNS → Port*, ou le
+   YAML), **ouvrez ce port dans ADM Defender** (il n'est pas dans `register.port`), puis
    redirigez le 53 vers 5300 : redirection de port sur la box (53 → `IP_DU_NAS:5300`) ou,
    côté NAS en LAN, `iptables -t nat -A PREROUTING -p udp --dport 53 -j REDIRECT --to-ports 5300`
    (+ la même règle en `-p tcp`).
@@ -152,7 +153,7 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
 - La pipeline : valide le semver → vérifie que le tag existe → télécharge l'archive officielle
   → vérifie le sha256 → extrait et teste le binaire → injecte la version → package via
   [asustor-contrib/ga-package-asustor-app@v2](https://github.com/asustor-contrib/ga-package-asustor-app)
-  → valide le `.apk` (structure, permissions, binaire, ports enregistrés 3000/5300) → crée le
+  → valide le `.apk` (structure, permissions, binaire, port enregistré 3000) → crée le
   **tag `v<version>.r<révision>`** et une **GitHub Release** avec le `.apk` attaché et les notes
   reprenant le changelog upstream.
 - **Aucun secret requis** (utilise uniquement le `GITHUB_TOKEN` standard).
@@ -168,14 +169,15 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
 ## Limitations
 
 - Pas de mise à jour automatique côté utilisateur (installation manuelle du nouveau `.apk`).
-- Le DNS écoute par défaut sur le **port 53** (bind OK en root, mais non enregistré auprès
-  d'ADM) ; le **5300** est l'alternative enregistrée (nécessite une redirection 53→5300).
+- Le DNS écoute par défaut sur le **port 53** (bind OK en root ; non enregistré auprès d'ADM,
+  donc à autoriser dans ADM Defender si le pare-feu est strict). Tout autre port DNS choisi
+  doit être ouvert manuellement dans ADM Defender + redirigé depuis la box.
   Voir [Quel port DNS ?](#quel-port-dns-).
 - L'icône du bureau ADM pointe vers le **port 3000** (défini dans `config.json`) : si vous
   changez le port de l'interface web dans AdGuard Home, l'icône ADM ne suivra pas — accédez
   alors directement à `http://<IP_DU_NAS>:<port>`.
 - La cohabitation avec le **package Docker officiel** d'AdGuard Home est possible, uniquement
-  si les ports (3000/5300, voire 80/443/853 selon votre configuration) sont ajustés de part et d'autre.
+  si les ports (3000, 53, voire 80/443/853 selon votre configuration) sont ajustés de part et d'autre.
 - `AdGuard Home` est lancé avec `--no-check-update` : les mises à jour passent exclusivement
   par ce package APKG (pas de `AdGuardHome -s install`, pas de systemd ; le cycle de vie passe
   uniquement par `CONTROL/start-stop.sh` appelé par ADM).

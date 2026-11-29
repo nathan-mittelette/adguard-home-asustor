@@ -56,5 +56,5 @@ body:
       label: Vérifications préalables
       options:
         - label: J'ai cherché dans les issues existantes (pas de doublon)
-        - label: Le port DNS choisi est bien ouvert (53 au runtime, ou 5300 enregistré + pare-feu ADM Defender), vérifié avec dig @IP_DU_NAS depuis un client LAN
+        - label: Le DNS répond depuis un client LAN (dig @IP_DU_NAS example.com) et le pare-feu ADM Defender laisse passer le port choisi
         - label: Je teste avec la dernière release disponible

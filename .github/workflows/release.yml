@@ -114,7 +114,7 @@ jobs:
             echo "- Identifiant App Central : \`${APP_ID}\` (cohabite avec le package Docker officiel si les ports sont ajustés)"
             echo "- Programme installé : \`/usr/local/AppCentral/${APP_ID}/bin/AdGuardHome\`"
             echo "- Données persistantes : \`/usr/local/AppData/${APP_ID}/\` (dont \`AdGuardHome.yaml\`)"
-            echo "- Interface web : port 3000 · DNS : port 5300 (53 réservé par ADM)"
+            echo "- Interface web : port 3000 (enregistré auprès d'ADM) · DNS : port 53 au runtime (non enregistrable, le service tourne en root)"
             echo
             echo "### Changelog upstream"
             gh api "repos/${UPSTREAM_REPO}/releases/tags/v${{ steps.ver.outputs.upstream }}" --jq '.body'
