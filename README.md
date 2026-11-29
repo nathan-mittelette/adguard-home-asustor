@@ -16,11 +16,6 @@ sous **ADM 5.0+**.
   officielles d'AdGuardTeam à chaque build, et son **sha256 est vérifié** contre le fichier
   `checksums.txt` publié upstream.
 
-## Pourquoi un dépôt dédié
-
-Ce dépôt ne gère **qu'AdGuard Home** : une application native = un dépôt, avec sa propre
-pipeline, ses versions upstream et ses tags de release. Rien à mutualiser ici.
-
 ## Contenu du dépôt
 
 ```
