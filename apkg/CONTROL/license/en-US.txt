@@ -11,8 +11,10 @@ General Public License for more details.
 You should have received a copy of the GNU General Public License along
 with AdGuard Home. If not, see <https://www.gnu.org/licenses/gpl-3.0.html>.
 
-Full license text: https://www.gnu.org/licenses/gpl-3.0.html
-Upstream project and sources: https://github.com/AdguardTeam/AdGuardHome
+The full upstream GPL text is included as LICENSE.AdGuardHome.
+Corresponding source links for this package are in the release notes:
+https://github.com/nathan-mittelette/adguard-home-asustor/releases
+Source index: https://github.com/nathan-mittelette/adguard-home-asustor/blob/main/SOURCES.md
 
 This package only redistributes the official upstream binary; the binary
 itself is never committed to this repository and its sha256 checksum is

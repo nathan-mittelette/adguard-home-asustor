@@ -134,7 +134,7 @@ version upstream est packagée via la pipeline (voir ci-dessous), puis installé
 
 ## Build local (sans CI)
 
-Prérequis : `bash`, `curl`, `tar`, `python3` (standard), `sha256sum`.
+Prérequis : `bash`, `curl`, `tar`, `python3` (standard), `install`, `sha256sum`.
 
 ```sh
 ./build.sh 0.107.79
@@ -160,7 +160,7 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
   [asustor-contrib/ga-package-asustor-app@v2](https://github.com/asustor-contrib/ga-package-asustor-app)
   → valide le `.apk` (structure, permissions, binaire, port enregistré 3000) → crée le
   **tag `v<version>.r<révision>`** et une **GitHub Release** avec le `.apk` attaché et les notes
-  reprenant le changelog upstream.
+  reprenant le changelog upstream et les liens vers les [sources correspondantes](SOURCES.md).
 - **Aucun secret requis** (utilise uniquement le `GITHUB_TOKEN` standard).
 - Un second workflow, **« Check upstream — nouvelle release AdGuard Home »**, tourne chaque
   semaine (cron) : s'il détecte une release **stable** upstream (semver strict, pré-releases
@@ -194,7 +194,9 @@ Résultat : `dist/adguardhome-native_0.107.79.r1_x86-64.apk`.
   en cas d'écart. Le binaire n'est jamais committé dans ce dépôt.
 - **Licence** : AdGuard Home est un logiciel libre sous **GPL-3.0** — sources upstream :
   <https://github.com/AdguardTeam/AdGuardHome> (texte : <https://www.gnu.org/licenses/gpl-3.0.html>).
-  Un résumé de la licence est embarqué dans le package (`CONTROL/license/en-US.txt`).
+  Les nouvelles versions du paquet contiennent le texte GPL intégral récupéré de l’archive
+  amont (`LICENSE.AdGuardHome`) et un résumé (`CONTROL/license/en-US.txt`). Les liens par
+  version sont indiqués dans [Sources correspondantes](SOURCES.md) et dans les nouvelles releases.
 - Ce dépôt ne fait que redistribuer le binaire officiel upstream ; il n'est pas affilié à
   AdGuardTeam ni à ASUSTOR.
 - Le service tourne en **root**, comme tout package App Central (écriture dans

@@ -17,7 +17,11 @@ Merci de ton intérêt pour ce projet ! Ce dépôt package **AdGuard Home** nati
 
 ## Proposer une modification (PR)
 
-1. Fork le dépôt, crée une branche `fix/...` ou `feat/...` depuis `main`.
+Les PR sont réservées aux collaborateurs invités. Sans accès, ouvre une
+[issue](../../issues) pour proposer un changement ; tu peux y décrire ta solution
+ou joindre un lien vers ton travail. Le code reste utilisable et forkable selon sa licence.
+
+1. Crée une branche `fix/...` ou `feat/...` depuis `main`.
 2. Modifie, puis vérifie localement (voir ci-dessous).
 3. Ouvre une PR avec le template fourni : décris le problème, la solution, et coche la
    checklist de vérification.
@@ -49,8 +53,9 @@ Règles de style : scripts shell en POSIX `sh` (BusyBox ADM), Python 3 standard 
    avec la version upstream (ex: `1.0.0`) et la révision du package (défaut `1` → `v1.0.0.r1` ;
    `2` → `v1.0.0.r2` pour un correctif de packaging sans écraser la release `.r1`).
 2. La pipeline valide le semver, télécharge l'archive officielle + `checksums.txt`,
-   vérifie le sha256, injecte les versions, package via `asustor-contrib/ga-package-asustor-app@v2`,
-   valide le `.apk`, crée le tag `v<version>.r1` et la GitHub Release.
+   vérifie le sha256, injecte les versions, package via l’action ASUSTOR épinglée sur `v2`,
+   valide le `.apk` (y compris la licence amont intégrale), crée le tag
+   `v<version>.r<révision>` et publie le paquet avec les liens vers ses sources correspondantes.
 3. Le workflow **« Check upstream »** tourne chaque semaine : s'il détecte une release stable
    upstream sans package correspondant, il déclenche **automatiquement** le workflow de release
    (issue en repli si le dispatch est refusé). Les releases ne sont publiées que si toutes les
