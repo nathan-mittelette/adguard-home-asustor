@@ -6,7 +6,7 @@ Vérifie :
   - control.tar.gz : config.json (package/version/architecture/firmware), icon.png 256x256 PNG,
     description.txt, changelog.txt, scripts start-stop.sh + pre-uninstall.sh exécutables (0755),
     fichiers de données 0644
-  - data.tar.gz : bin/AdGuardHome présent, mode 0755, binaire ELF 64-bit x86-64
+  - data.tar.gz : binaire ELF x86-64 (0755) et texte GPL amont
   - nom de fichier <package>_<version-package>_<architecture>.apk
 
 Usage : verify_apk.py <fichier.apk> <version-package-attendue>
@@ -83,6 +83,13 @@ def main():
         members = {m.name.lstrip("./"): m for m in tar.getmembers()}
         check("bin/AdGuardHome" in members, "data.tar.gz contient bin/AdGuardHome")
         check(not any("CONTROL" in n for n in members), "data.tar.gz ne contient pas CONTROL")
+        license_member = members.get("LICENSE.AdGuardHome")
+        check(license_member is not None and license_member.isfile(),
+              "data.tar.gz contient le fichier LICENSE.AdGuardHome")
+        if license_member is not None and license_member.isfile():
+            license_text = tar.extractfile(license_member).read()
+            check(b"GNU GENERAL PUBLIC LICENSE" in license_text and b"Version 3" in license_text,
+                  "LICENSE.AdGuardHome contient le texte GPLv3 amont")
         if "bin/AdGuardHome" in members:
             m = members["bin/AdGuardHome"]
             check(m.mode == 0o755, f"bin/AdGuardHome mode 0755 (trouvé {oct(m.mode)})")

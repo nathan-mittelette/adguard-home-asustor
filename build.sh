@@ -53,6 +53,7 @@ STAGE="$WORK/apkg"
 cp -a apkg "$STAGE"
 mkdir -p "$STAGE/bin"
 cp "$BIN" "$STAGE/bin/AdGuardHome"
+install -m 0644 "$WORK/AdGuardHome/LICENSE.txt" "$STAGE/LICENSE.AdGuardHome"
 
 echo "==> Injection des versions (config.json, changelog.txt)"
 python3 scripts/inject_version.py "$VERSION" "$PKG_VERSION" "$STAGE"

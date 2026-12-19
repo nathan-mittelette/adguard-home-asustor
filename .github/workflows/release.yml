@@ -38,13 +38,16 @@ jobs:
 
       - name: Validation du format de version (semver strict X.Y.Z)
         id: ver
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_REVISION: ${{ inputs.revision }}
         run: |
-          V="${{ inputs.version }}"
+          V="$INPUT_VERSION"
           if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Format invalide : '$V' (attendu X.Y.Z, ex: 0.107.79)"
             exit 1
           fi
-          REV="${{ inputs.revision }}"
+          REV="$INPUT_REVISION"
           if [ -z "$REV" ]; then REV="1"; fi
           if ! [[ "$REV" =~ ^[0-9]+$ ]]; then
             echo "::error::Révision invalide : '$REV' (entier attendu, ex: 1)"
@@ -80,13 +83,14 @@ jobs:
           "$BIN" --version | grep -q "v${{ steps.ver.outputs.upstream }}"
           mkdir -p ../apkg/bin
           cp "$BIN" ../apkg/bin/AdGuardHome
+          install -m 0644 AdGuardHome/LICENSE.txt ../apkg/LICENSE.AdGuardHome
 
       - name: Injecter la version dans config.json et changelog.txt
         run: python3 scripts/inject_version.py "${{ steps.ver.outputs.upstream }}" "${{ steps.ver.outputs.pkg }}" apkg
 
       - name: Packager l'APKG 2.0
         id: pkg
-        uses: asustor-contrib/ga-package-asustor-app@v2
+        uses: asustor-contrib/ga-package-asustor-app@b2e43322b7b2110173e2e043bf852de138ff0a9e # v2
         with:
           apkg-dir: apkg
           out-dir: dist
@@ -115,6 +119,12 @@ jobs:
             echo "- Programme installé : \`/usr/local/AppCentral/${APP_ID}/bin/AdGuardHome\`"
             echo "- Données persistantes : \`/usr/local/AppData/${APP_ID}/\` (dont \`AdGuardHome.yaml\`)"
             echo "- Interface web : port 3000 (enregistré auprès d'ADM) · DNS : port 53 au runtime (non enregistrable, le service tourne en root)"
+            echo
+            echo "### Sources correspondantes et licence"
+            echo
+            echo "- [Sources AdGuard Home v${{ steps.ver.outputs.upstream }}](https://github.com/${UPSTREAM_REPO}/tree/v${{ steps.ver.outputs.upstream }}) · [archive des sources](https://github.com/${UPSTREAM_REPO}/archive/refs/tags/v${{ steps.ver.outputs.upstream }}.tar.gz)"
+            echo "- [Sources et scripts du package](https://github.com/${GITHUB_REPOSITORY}/tree/v${{ steps.ver.outputs.pkg }})"
+            echo "- Le paquet contient le texte de la GPL dans \`LICENSE.AdGuardHome\`."
             echo
             echo "### Changelog upstream"
             gh api "repos/${UPSTREAM_REPO}/releases/tags/v${{ steps.ver.outputs.upstream }}" --jq '.body'
